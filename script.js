@@ -4,7 +4,7 @@ let favorites = JSON.parse(localStorage.getItem('favorites') || '[]')
 let chatHistory = []
 let chatModelHistory = []
 
-const OPENROUTER_API = '/api/ai'
+const OPENROUTER_API = 'https://openrouter.ai/api/v1/chat/completions'
 
 function showTab(tab) {
   document.querySelectorAll('.container').forEach(c => c.style.display = 'none')
@@ -23,10 +23,13 @@ function showTab(tab) {
 async function loadApps() {
   try {
     const res = await fetch('apps.json')
-    apps = await res.json()
-    if (!apps.length) apps = JSON.parse(localStorage.getItem('apps') || '[]')
+    if (!res.ok) throw new Error('HTTP ' + res.status)
+    const text = await res.text()
+    apps = JSON.parse(text)
+    if (!Array.isArray(apps)) throw new Error('not array')
   } catch {
-    apps = JSON.parse(localStorage.getItem('apps') || '[]')
+    try { apps = JSON.parse(localStorage.getItem('apps') || '[]') }
+    catch { apps = [] }
   }
   render()
 }
@@ -121,19 +124,39 @@ function getOpenRouterKey() {
   return key
 }
 
-async function callOpenRouter(action, params) {
+async function callOpenRouterChat(model, messages) {
   const key = getOpenRouterKey()
   if (!key) throw new Error('API anahtarı gerekli')
 
   const res = await fetch(OPENROUTER_API, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action, apiKey: key, ...params })
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${key}`,
+      'HTTP-Referer': window.location.origin,
+      'X-Title': 'AI App Platform'
+    },
+    body: JSON.stringify({ model, messages })
   })
 
+  if (!res.ok) {
+    const err = await res.text()
+    throw new Error(`API hatası (${res.status}): ${err}`)
+  }
+
   const data = await res.json()
-  if (!res.ok) throw new Error(data.error || 'API hatası')
-  return data
+  return data.choices?.[0]?.message?.content || 'Yanıt alınamadı'
+}
+
+async function callOpenRouterImage(model, prompt) {
+  const result = await callOpenRouterChat(model, [
+    { role: 'user', content: `Generate an image based on this description. Return ONLY a direct image URL (https://...jpg/png) in your response, nothing else. Description: ${prompt}` }
+  ])
+
+  const imageMatch = result.match(/https?:\/\/[^\s<>"]+\.(?:png|jpg|jpeg|gif|webp)/i)
+  if (imageMatch) return { imageUrl: imageMatch[0] }
+
+  return { description: result }
 }
 
 // AI Chat
@@ -189,8 +212,8 @@ async function sendAIChat() {
   const messages = chatHistory.map(m => ({ role: m.role, content: m.content }))
 
   try {
-    const res = await callOpenRouter('chat', { model, messages })
-    chatHistory.push({ role: 'assistant', content: res.result })
+    const result = await callOpenRouterChat(model, messages)
+    chatHistory.push({ role: 'assistant', content: result })
     localStorage.setItem('chatHistoryAI', JSON.stringify(chatHistory))
     renderChatHistory()
   } catch (e) {
@@ -227,16 +250,21 @@ async function generateImage() {
   btn.disabled = true
 
   try {
-    const res = await callOpenRouter('image', { model, prompt })
+    const res = await callOpenRouterImage(model, prompt)
     const container = document.getElementById('imageResult')
     const img = document.getElementById('generatedImage')
 
+    container.style.display = 'block'
+    container.innerHTML = ''
+
     if (res.imageUrl) {
       img.src = res.imageUrl
-      container.style.display = 'block'
+      container.appendChild(img)
     } else if (res.description) {
-      container.style.display = 'block'
-      container.innerHTML = `<div style="background:var(--bg3);padding:20px;border-radius:var(--radius)"><pre style="white-space:pre-wrap">${res.description}</pre></div>`
+      const div = document.createElement('div')
+      div.style.cssText = 'background:var(--bg3);padding:20px;border-radius:var(--radius)'
+      div.innerHTML = `<pre style="white-space:pre-wrap;margin:0">${res.description}</pre>`
+      container.appendChild(div)
     } else {
       showToast('Görsel oluşturulamadı', 'error')
     }
@@ -264,14 +292,13 @@ async function generateVideoDescription() {
   btn.disabled = true
 
   try {
-    const res = await callOpenRouter('chat', {
-      model: 'microsoft/phi-3-mini-4k-instruct:free',
-      messages: [
-        { role: 'user', content: `Bir video senaryosu oluştur. Konu: ${prompt}. Sahne sahne açıkla, kamera açılarını, karakterleri ve diyalogları belirt. Türkçe yanıt ver.` }
-      ]
-    })
+    const model = 'microsoft/phi-3-mini-4k-instruct:free'
+    const messages = [
+      { role: 'user', content: `Bir video senaryosu oluştur. Konu: ${prompt}. Sahne sahne açıkla, kamera açılarını, karakterleri ve diyalogları belirt. Türkçe yanıt ver.` }
+    ]
+    const result = await callOpenRouterChat(model, messages)
     const container = document.getElementById('videoResult')
-    container.textContent = res.result
+    container.textContent = result
     container.style.display = 'block'
   } catch (e) {
     showToast('Hata: ' + e.message, 'error')
