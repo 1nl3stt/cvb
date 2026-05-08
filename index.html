@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI App Platform</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+
+<header>
+  <a href="index.html" class="logo">AI <span>Apps</span></a>
+  <nav>
+    <button id="themeToggle" title="Tema Değiştir">🌙</button>
+    <a href="#" onclick="showTab('apps')" id="tabAppsLink">📱 Uygulamalar</a>
+    <a href="#" onclick="showTab('chat')" id="tabChatLink">💬 Sohbet</a>
+    <a href="#" onclick="showTab('image')" id="tabImageLink">🎨 Görsel</a>
+    <a href="#" onclick="showTab('video')" id="tabVideoLink">🎬 Video</a>
+    <a href="admin.html">⚙️ Yönetim</a>
+  </nav>
+</header>
+
+<!-- Uygulamalar Sekmesi -->
+<div class="container" id="tab-apps">
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="Uygulama ara...">
+    <select id="sortSelect">
+      <option value="newest">En Yeni</option>
+      <option value="oldest">En Eski</option>
+      <option value="az">A-Z</option>
+      <option value="za">Z-A</option>
+    </select>
+  </div>
+
+  <div class="categories" id="categories"></div>
+  <div class="apps-grid" id="apps"></div>
+  <div class="empty-state" id="emptyState" style="display:none">
+    <h3>Uygulama bulunamadı</h3>
+    <p>Admin panelinden uygulama ekleyebilirsiniz.</p>
+  </div>
+</div>
+
+<!-- AI Chat Sekmesi -->
+<div class="container" id="tab-chat" style="display:none">
+  <div class="ai-section">
+    <h1>AI Sohbet</h1>
+    <p style="color:var(--text2);margin-bottom:16px">OpenRouter üzerinden ücretsiz modellerle sohbet edin.</p>
+
+    <div class="admin-box">
+      <input type="password" id="orApiKeyChat" placeholder="OpenRouter API Anahtarı" style="margin-bottom:8px">
+      <select id="chatModelSelect"></select>
+    </div>
+
+    <div id="chatMessagesAI" style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:16px;height:400px;overflow-y:auto;margin:16px 0;display:flex;flex-direction:column;gap:10px"></div>
+
+    <div style="display:flex;gap:8px">
+      <input type="text" id="chatInputAI" placeholder="Mesajınız..." style="flex:1;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--bg3);color:var(--text);outline:none">
+      <button onclick="sendAIChat()" style="padding:12px 24px;border:none;border-radius:8px;background:var(--accent);color:white;cursor:pointer">Gönder</button>
+    </div>
+  </div>
+</div>
+
+<!-- AI Görsel Sekmesi -->
+<div class="container" id="tab-image" style="display:none">
+  <div class="ai-section">
+    <h1>AI Görsel Oluşturma</h1>
+    <p style="color:var(--text2);margin-bottom:16px">Stable Diffusion XL ile ücretsiz görsel oluşturun.</p>
+
+    <div class="admin-box">
+      <input type="password" id="orApiKeyImage" placeholder="OpenRouter API Anahtarı">
+      <select id="imageModelSelect"></select>
+      <input type="text" id="imagePrompt" placeholder="Görsel açıklaması (İngilizce yazmanız önerilir)">
+      <button onclick="generateImage()">Görsel Oluştur</button>
+    </div>
+
+    <div id="imageResult" style="margin-top:16px;text-align:center;display:none">
+      <img id="generatedImage" style="max-width:100%;border-radius:var(--radius);border:1px solid var(--border)">
+    </div>
+  </div>
+</div>
+
+<!-- AI Video Sekmesi -->
+<div class="container" id="tab-video" style="display:none">
+  <div class="ai-section">
+    <h1>AI Video Açıklaması</h1>
+    <p style="color:var(--text2);margin-bottom:16px">Video fikrinizi yazın, AI size senaryo ve sahne açıklamaları oluştursun.</p>
+
+    <div class="admin-box">
+      <input type="password" id="orApiKeyVideo" placeholder="OpenRouter API Anahtarı">
+      <input type="text" id="videoPrompt" placeholder="Video fikriniz (örn: uzayda bir astronotun hikayesi)">
+      <button onclick="generateVideoDescription()">Video Açıklaması Oluştur</button>
+    </div>
+
+    <div id="videoResult" style="margin-top:16px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:20px;display:none;white-space:pre-wrap;line-height:1.6"></div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
